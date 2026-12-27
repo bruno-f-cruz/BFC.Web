@@ -1,0 +1,12 @@
+<Project>
+  <PropertyGroup>
+    <Authors>Bruno F. Cruz</Authors>
+    <RepositoryUrl>https://github.com/bruno-f-cruz/BFC.Web</RepositoryUrl>
+    <PackageProjectUrl>$(RepositoryUrl)</PackageProjectUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageLicenseFile>LICENSE</PackageLicenseFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)../LICENSE" Pack="true" PackagePath="/" />
+  </ItemGroup>
+</Project>
