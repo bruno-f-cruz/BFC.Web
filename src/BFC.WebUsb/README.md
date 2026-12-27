@@ -1,14 +1,18 @@
 # BFC.WebUsb
 
-BFC.WebUsb gives .NET 8 and .NET 10 Blazor WebAssembly apps access to USB devices through the browser [WebUSB API](https://developer.mozilla.org/docs/Web/API/WebUSB_API). It supports device discovery, control transfers, and transfers on bulk and interrupt endpoints.
+BFC.WebUsb lets a Blazor WebAssembly app communicate directly with USB devices through the browser's [WebUSB API](https://developer.mozilla.org/docs/Web/API/WebUSB_API). You can select a device by vendor and product ID, claim an interface, and exchange binary data using control, bulk or interrupt transfers.
 
 ## Install
+
+In your .NET 8 or .NET 10 client project, run
 
 ```sh
 dotnet add package BFC.WebUsb
 ```
 
-Initialize the library in `Program.cs` before using `UsbDevices`. The NuGet package supplies the JavaScript module as a Blazor static web asset.
+## Initialize in Program.cs
+
+Add the namespace import and initialize the module before calling `RunAsync`.
 
 ```csharp
 using BFC.WebUsb;
@@ -18,29 +22,39 @@ await UsbDevices.InitializeAsync();
 await host.RunAsync();
 ```
 
-## Connect and transfer
+## Send and receive bytes
 
-Call `RequestDeviceAsync` from a user action, such as a button click. Supply your device's USB vendor and product IDs. The browser may remember permission, and `GetDevicesAsync` returns attached devices that already have permission.
+Call this from a button click with the vendor and product IDs of a device that echoes data over a vendor-specific bulk interface. Import `BFC.WebUsb` in the component too.
 
 ```csharp
-if (!UsbDevices.IsSupported)
+async Task ConnectAsync(ushort vendorId, ushort productId)
 {
-    return;
-}
+    if (!UsbDevices.IsSupported) return;
 
-await using var device = await UsbDevices.RequestDeviceAsync(new WebUsbDeviceFilter(vendorId, productId));
-if (device is null)
-{
-    return;
-}
+    await using var device = await UsbDevices.RequestDeviceAsync(
+        new WebUsbDeviceFilter(vendorId, productId));
+    if (device is null)
+        return;
 
-await device.OpenAsync();
-var endpoints = device.FindBulkInterface(interfaceClass: 0xFF)
-    ?? throw new InvalidOperationException("The device has no matching bulk interface.");
-await device.ClaimInterfaceAsync(endpoints.InterfaceNumber);
-var bytesWritten = await device.TransferOutAsync(endpoints.OutEndpoint, command);
-var reply = await device.TransferInAsync(endpoints.InEndpoint, 64);
+    await device.OpenAsync();
+    var endpoints = device.FindBulkInterface(interfaceClass: 0xFF)
+        ?? throw new InvalidOperationException("No vendor-specific bulk interface found.");
+    await device.ClaimInterfaceAsync(endpoints.InterfaceNumber);
+
+    byte[] payload = [0x00, 0x55, 0xAA, 0xFF];
+    var timeout = TimeSpan.FromSeconds(2);
+    var written = await device.TransferOutAsync(endpoints.OutEndpoint, payload).WaitAsync(timeout);
+    if (written != payload.Length)
+        throw new IOException($"Sent {written} of {payload.Length} bytes.");
+
+    var reply = await device.TransferInAsync(endpoints.InEndpoint, payload.Length).WaitAsync(timeout);
+    Console.WriteLine(Convert.ToHexString(reply));
+}
 ```
+
+## Device access and transfers
+
+Call `RequestDeviceAsync` from a user action. It returns `null` if the user dismisses the chooser. Use `GetDevicesAsync` to list connected devices that the user has already authorized.
 
 Use the interface class and payloads defined by your device's protocol. `OpenAsync` selects the first advertised configuration if the device has no active configuration. `FindBulkInterface` searches the active alternate settings. Endpoint numbers exclude the direction bit.
 
@@ -57,7 +71,3 @@ Use a browser with WebUSB support, such as desktop Chrome or Edge, from a secure
 - On Windows, the USB interface generally needs the WinUSB driver.
 - On Linux, the user needs permission to access the device node. A udev rule with `TAG+="uaccess"` is one way to grant it.
 - On macOS, an interface claimed by a kernel driver may be unavailable to the browser.
-
-## Development
-
-Run `dotnet build` from the repository root and `node --test tests/*.test.mjs` with Node.js 22. The JavaScript tests use simulated browser devices and run the module shipped in the package.

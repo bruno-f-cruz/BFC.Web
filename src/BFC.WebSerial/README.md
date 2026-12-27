@@ -1,18 +1,18 @@
 # BFC.WebSerial
 
-BFC.WebSerial gives .NET 8 and .NET 10 Blazor WebAssembly apps access to serial devices through the browser’s [Web Serial API](https://developer.mozilla.org/docs/Web/API/Web_Serial_API). Each open port exposes a .NET `Stream`.
+BFC.WebSerial lets a Blazor WebAssembly app communicate with serial devices through the browser's [Web Serial API](https://developer.mozilla.org/docs/Web/API/Web_Serial_API). You can configure the baud rate, control signals such as DTR and RTS, and pass the port's `BaseStream` to existing .NET code that reads and writes bytes asynchronously.
 
-Install the package in the client project.
+## Install
+
+In your .NET 8 or .NET 10 client project, run
 
 ```sh
 dotnet add package BFC.WebSerial
 ```
 
-Web Serial requires a secure context such as HTTPS or localhost and is available in supported browsers such as desktop Chrome and Edge. Check `SerialPorts.IsSupported` before offering to connect.
+## Initialize in Program.cs
 
-## Connect to a device
-
-Import the JavaScript module in the client’s `Program.cs` before running the host.
+Add the namespace import and initialize the module before calling `RunAsync`.
 
 ```csharp
 using BFC.WebSerial;
@@ -22,34 +22,36 @@ await SerialPorts.InitializeAsync();
 await host.RunAsync();
 ```
 
-The library is marked browser-only. In an assembly that runs only in the browser, mark the assembly accordingly.
+## Send and receive bytes
+
+Call this from a button click with a serial loopback device set to 115200 baud. Import `BFC.WebSerial` in the component too.
 
 ```csharp
-[assembly: System.Runtime.Versioning.SupportedOSPlatform("browser")]
-```
-
-Call `RequestPortAsync` from a user gesture, such as a button click. Pass a `WebSerialPortFilter` to restrict the chooser by USB vendor ID and optionally product ID. `GetPortsAsync` lists already-authorized ports without prompting.
-
-```csharp
-using BFC.WebSerial;
-
-async Task<int> ExchangeAsync(
-    ReadOnlyMemory<byte> command,
-    Memory<byte> response,
-    CancellationToken cancellationToken)
+async Task ConnectAsync()
 {
-    if (!SerialPorts.IsSupported) return 0;
+    if (!SerialPorts.IsSupported) return;
 
     await using var port = await SerialPorts.RequestPortAsync();
-    if (port is null) return 0;
+    if (port is null)
+        return;
 
     await port.OpenAsync(new WebSerialOptions { BaudRate = 115200 });
-    await port.BaseStream.WriteAsync(command, cancellationToken);
-    return await port.BaseStream.ReadAsync(response, cancellationToken);
+
+    byte[] payload = [0x00, 0x55, 0xAA, 0xFF];
+    var reply = new byte[payload.Length];
+    using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+
+    await port.BaseStream.WriteAsync(payload, timeout.Token);
+    await port.BaseStream.ReadExactlyAsync(reply, timeout.Token);
+    Console.WriteLine(Convert.ToHexString(reply));
 }
 ```
 
-A read can return a partial response. Keep reading if your protocol expects a fixed length or a terminator. To change serial settings, call `CloseAsync` and open the same port again with the new options. Call `ForgetAsync` to revoke the browser’s permission for that port.
+## Port access
+
+Use a browser that supports Web Serial, such as desktop Chrome or Edge, over HTTPS or localhost. Call `RequestPortAsync` from a user action. It returns `null` if the user dismisses the chooser. Pass a `WebSerialPortFilter` to narrow the list by USB vendor and product IDs.
+
+`GetPortsAsync` lists previously authorized ports. To change settings, call `CloseAsync` and reopen the port. Call `ForgetAsync` to revoke access.
 
 ## Stream behavior
 

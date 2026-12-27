@@ -1,22 +1,18 @@
 # BFC.Web
 
-Two independent NuGet packages for communicating with hardware from .NET 8 and .NET 10 Blazor WebAssembly apps.
+BFC.Web lets Blazor WebAssembly apps communicate with hardware connected to the user's computer. Both packages support .NET 8 and .NET 10. Each includes its JavaScript bindings.
 
-| Package | Use it for |
+| Package | When to use it |
 | --- | --- |
-| [BFC.WebSerial](src/BFC.WebSerial) | Reading and writing a serial port through a .NET `Stream`, configuring the port and controlling its signals |
-| [BFC.WebUsb](src/BFC.WebUsb) | Claiming USB interfaces and performing control, bulk and interrupt transfers |
-
-Follow the package links for installation and examples. Both APIs require a supporting browser and a secure context such as HTTPS or localhost. Request access from a user action such as a button click.
+| [BFC.WebSerial](src/BFC.WebSerial/README.md) | Your device exposes a serial port and your code reads and writes a .NET `Stream`. |
+| [BFC.WebUsb](src/BFC.WebUsb/README.md) | Your code needs direct access to USB interfaces and endpoints. |
 
 ## Build and test
 
-Install the .NET 10 SDK and Node.js 22.20 or later. From the repository root, run
+Use the .NET 10 SDK and Node.js 22.20 or later. The tests simulate devices.
 
 ```sh
 dotnet build
 node --test tests/*.test.mjs
 dotnet pack -c Release
 ```
-
-The tests simulate browser devices and require no attached hardware. Packages are written to `artifacts/package/release`.
