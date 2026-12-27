@@ -1,6 +1,6 @@
 # BFC.WebUsb
 
-BFC.WebUsb gives .NET 10 Blazor WebAssembly apps access to USB devices through the browser [WebUSB API](https://developer.mozilla.org/docs/Web/API/WebUSB_API). It supports device discovery, control transfers, and transfers on bulk and interrupt endpoints.
+BFC.WebUsb gives .NET 8 and .NET 10 Blazor WebAssembly apps access to USB devices through the browser [WebUSB API](https://developer.mozilla.org/docs/Web/API/WebUSB_API). It supports device discovery, control transfers, and transfers on bulk and interrupt endpoints.
 
 ## Install
 

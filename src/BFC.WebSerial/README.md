@@ -1,6 +1,6 @@
 # BFC.WebSerial
 
-BFC.WebSerial gives .NET 10 Blazor WebAssembly apps access to serial devices through the browser’s [Web Serial API](https://developer.mozilla.org/docs/Web/API/Web_Serial_API). Each open port exposes a .NET `Stream`.
+BFC.WebSerial gives .NET 8 and .NET 10 Blazor WebAssembly apps access to serial devices through the browser’s [Web Serial API](https://developer.mozilla.org/docs/Web/API/Web_Serial_API). Each open port exposes a .NET `Stream`.
 
 Install the package in the client project.
 

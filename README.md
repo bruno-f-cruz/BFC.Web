@@ -1,6 +1,6 @@
 # BFC.Web
 
-Two independent NuGet packages for communicating with hardware from .NET 10 Blazor WebAssembly apps.
+Two independent NuGet packages for communicating with hardware from .NET 8 and .NET 10 Blazor WebAssembly apps.
 
 | Package | Use it for |
 | --- | --- |
